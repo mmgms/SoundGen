@@ -1,0 +1,25 @@
+## Sine Pulse Generation
+sampleHz
+pulseHz
+
+dt = 1/sampleHz : interval between frames
+
+a = sin(tau * pulseHz * t)
+
+increment = pulseHz * dt
+
+phase(t) = PosMod(phase(t-1) + increment, 1.0) :ensure within 0 - 1 interval
+
+
+
+
+
+## What i probably need
+- oscillator (sine, saw, noise)
+	- sine
+	- square
+	- triangle
+- filters
+- envelopes
+- lfo
+
