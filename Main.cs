@@ -5,16 +5,16 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Threading.Tasks;
 
+using Synth;
+
 public partial class Main : Node2D
 {
 	public AudioStreamPlayer player;
 
 	private float sampleHz;
-	private float pulseHz = 440.0f;
 
 	private AudioStreamGeneratorPlayback playback;
 
-	private AdrsEnvelope adrsEnvelope;
 	private Compressor compressor;
 
 	public override void _Ready()
@@ -23,16 +23,74 @@ public partial class Main : Node2D
 		_ = test();
 	}
 
-	private List<Note> notes;
-	private List<Chord> chords;
 
-	private float timestep;
+	private double timestep;
 
+	public Syntesizer syntesizer;
+
+	public class Song
+	{
+		public class NoteInfo
+		{
+			public double start;
+			public double end;
+			public double hz;
+			public int instrumentId;
+		}
+
+		public List<NoteInfo> noteInfos = [];
+
+		public List<int> notesPlaying = [];
+		public void addNote(int instrumentid, double start, double duration, double hz)
+		{
+			var noteInfo = new NoteInfo
+			{
+				start = start,
+				end = start + duration,
+				hz = hz,
+				instrumentId = instrumentid
+			};
+
+			noteInfos.Add(noteInfo);
+		}
+
+		public void update(double time, Action<int, double, double, int> playNote, Action<int, double> stopNote)
+		{
+			foreach (var i in Enumerable.Range(0, noteInfos.Count))
+			{
+				var note = noteInfos[i];
+				if(note.start < time && note.end > time)
+				{
+					if (!notesPlaying.Contains(i))
+					{
+						notesPlaying.Add(i);
+						playNote(i, time, note.hz, note.instrumentId);
+					}
+				}
+			}
+
+			foreach (var id in notesPlaying)
+			{
+				var note = noteInfos[id];
+				if (note.end > time)
+				{
+					stopNote(id, time);
+				}
+			}
+			notesPlaying.RemoveAll((x) => noteInfos[x].end > time);
+		}
+	}
+
+	public Song song;
 	private async Task test()
 	{
+		song = new Song();
+		syntesizer = new Syntesizer();
+		var bell = new Bell();
+
+		var bellId = syntesizer.addInstrument(bell);
+
 		var notePressDurSec = 0.5f;
-		notes = [];
-		chords = new List<Chord>();
 
 		var noteUtils = new NoteUtils();
 		var chordProgression = new List<int>(){1, 5, 6, 4};
@@ -41,22 +99,11 @@ public partial class Main : Node2D
 
 		foreach (var i in chordProgression)
 		{
-			var chord = new Chord();
 			foreach (var (note, octave) in noteUtils.getMajorChord("C", i ))
 			{
-				
-				Console.Write(note);
-				chord.notes.Add(new Note
-				{
-					pulseHz = noteUtils.getFrequencyPerNote(note, octave)
-				});
-				notes.Add(chord.notes.Last());
+				song.addNote(bellId, 0, notePressDurSec, noteUtils.getFrequencyPerNote(note, octave));
 			}
-			chords.Add(chord);
-			Console.WriteLine();
 		}
-
-		adrsEnvelope = new AdrsEnvelope(63, 200, 200, 0.5f);
 
 		compressor = new Compressor();
 
@@ -73,12 +120,6 @@ public partial class Main : Node2D
 
 		playback = (AudioStreamGeneratorPlayback)player.GetStreamPlayback();
 
-		foreach (var chord in chords)
-		{
-			chord.setPressed(true);
-			await Task.Delay((int)(notePressDurSec * 1000));
-			chord.setPressed(false);
-		}
 	}
 
 	public override void _Process(double delta)
@@ -92,35 +133,8 @@ public partial class Main : Node2D
 		DebugDraw2D.SetText("targetReduction", compressor.targetReductionDb.ToString());
 		DebugDraw2D.SetText("smoothedReductionDb", compressor.smoothedReductionDb.ToString());
 	}
-	public class Chord
-	{
-		public List<Note> notes = [];
-		public void setPressed(bool val)
-		{
-			notes.ForEach((x) => x.setPressed(val));
-		}
-	}
 
-	public class Note
-	{
-		public float pressedTime;
-		public float releasedTime;
-
-		public bool isPressed;
-
-		public float pulseHz;
-
-		public double phase = 0;
-
-		public void setPressed(bool val)
-		{
-			pressedTime = 0;
-			releasedTime = 0;
-			phase = 0;
-			isPressed = val;
-		}
-
-	}
+	private double time;
 
 	public void fillBuffer()
 	{
@@ -130,159 +144,24 @@ public partial class Main : Node2D
 		}
 		int framesAvailable = playback.GetFramesAvailable();
 
-		var frames = new float[framesAvailable];
-
-		var waveAmpl = 0.1f; 
+		var frames = new double[framesAvailable];
 
 		for (var i=0; i<framesAvailable; i++)
 		{
-			var val = 0f;
-			foreach (var note in notes)
-			{
-				if (note.isPressed)
-				{
-					note.pressedTime += timestep;
-				}
-				else
-				{
-					note.releasedTime += timestep;
-				}
-				var mod = adrsEnvelope.evaluate(note.pressedTime, note.releasedTime, note.isPressed);
-
-				val += getSineWave(waveAmpl, note.pulseHz, sampleHz, ref note.phase) * mod;
-			}			
+			song.update(time, syntesizer.playNote, syntesizer.stopNote);
+			var val = syntesizer.sound(time);
 			frames[i] = val;
+			time += timestep;
 		}
-		
+
 		compressor.update(frames, timestep);
 
 		var framesLR = new Vector2[framesAvailable];
 
 		for (int i=0; i < frames.Length; i++)
 		{
-			framesLR[i] = Vector2.One * frames[i];
+			framesLR[i] = Vector2.One * (float)frames[i];
 		}
 		playback.PushBuffer(framesLR);
 	}
-
-
-	public class Compressor
-	{
-		public float thresholdDB;
-		public float smoothWidthDb;
-		public float ratio;
-		public float targetReductionDb;
-		public float smoothedReductionDb;
-		private float decaySpeed = 1;
-		private float attackSpeed = 1;
-
-		public Compressor(float thresholdDB = -10, float smoothWidthDb = 10, float ratio = 3)
-		{
-			this.thresholdDB = thresholdDB;
-			this.smoothWidthDb = smoothWidthDb;
-			this.ratio = ratio;
-		}
-		public float applyVolumeCurve(float inputDb, float thresholdDB, float smoothWidthDb, float ratio)
-		{
-			float curveStartDb = thresholdDB - smoothWidthDb/2;
-			float excess = inputDb - curveStartDb;
-
-			if (excess <= 0) return inputDb;
-
-			if (excess > smoothWidthDb) return thresholdDB + (inputDb - thresholdDB) / ratio;
-
-			float outputAtEndOfWindow = thresholdDB + smoothWidthDb / (2 * ratio);
-			float smoothT = excess /smoothWidthDb;
-			
-			return quadraticBezier1d(curveStartDb, thresholdDB, outputAtEndOfWindow, smoothT);
-		}
-
-		static float quadraticBezier1d(float a, float b, float c, float t)
-		{
-			return t * t * (a - 2 * b + c) + t * 2 * (b - a) + a;
-		}
-
-		public void update(float[] buffer, float timestep)
-		{
-			for (int i=0; i<buffer.Length; i++)
-			{
-				var val = buffer[i];
-				if(val == 0)
-				{
-					continue;
-				}
-
-				float inputDb = signedAmplitudeToDb(val);
-				float reductionDb = inputDb - applyVolumeCurve(inputDb, thresholdDB, smoothWidthDb, ratio);
-				targetReductionDb = Mathf.Max(targetReductionDb, Mathf.Max(0, reductionDb));
-
-				targetReductionDb -= targetReductionDb * timestep * decaySpeed;
-				smoothedReductionDb += (targetReductionDb - smoothedReductionDb) * timestep * attackSpeed;
-
-				float outputDb = inputDb - smoothedReductionDb;
-				buffer[i] = dbToAmplitude(outputDb) * Mathf.Sign(val);
-			}
-		}
-
-		public static float signedAmplitudeToDb(float amp) => 10 * MathF.Log10(amp * amp); 
-		public static float dbToAmplitude(float db) => MathF.Pow(10, db / 20); 
-	}
-
-	public void limitAudio(float[] buffer)
-	{
-		for (int i = 0; i < buffer.Length; i++)
-		{
-			const float MaxAmplitude = 0.9f;
-
-			var val = buffer[i];
-
-			if (Mathf.Abs(val) > MaxAmplitude)
-			{
-				buffer[i] = MaxAmplitude * Mathf.Sign(val);
-			}
-		}
-	}
-
-	public static void fillSineWave(float amplitude, float pulseHz, float sampleHz,  float[] buffer, ref double phase)
-	{
-		float increment = pulseHz / sampleHz;
-		int framesAvailable = buffer.Length;
-		for (int i=0; i < framesAvailable; i++)
-		{
-			buffer[i] = (float)Mathf.Sin(phase* Mathf.Tau) * amplitude;
-			phase = Mathf.PosMod(phase + increment, 1.0f);
-		}
-	}
-
-	public static float getSineWave(float amplitude, float pulseHz, float sampleHz, ref double phase)
-	{
-		float increment = pulseHz / sampleHz;
-		var val = (float)Mathf.Sin(phase* Mathf.Tau) * amplitude;
-		phase = Mathf.PosMod(phase + increment, 1.0f);
-		return val;
-	}
-	public static float getSawWave(float amplitude, float pulseHz, float sampleHz, ref double phase)
-	{
-		float increment = pulseHz / sampleHz;
-		var val = 2 * (float)(phase - Mathf.Floor(0.5f + phase)) * amplitude;
-		phase = Mathf.PosMod(phase + increment, 1.0f);
-		return val;
-	}
-	public static float getSquareWave(float amplitude, float pulseHz, float sampleHz, ref double phase)
-	{
-		float increment = pulseHz / sampleHz;
-		var val = (float)Mathf.Sign(Mathf.Sin(phase * Mathf.Tau)) * amplitude;
-		phase = Mathf.PosMod(phase + increment, 1.0f);
-		return val;
-	}
-
-	public static void fillWhiteNoise(Random random, float[] buffer)
-	{
-		int framesAvailable = buffer.Length;
-		for (int i=0; i < framesAvailable; i++)
-		{
-			buffer[i] = random.NextSingle() * 2 - 1;
-		}
-	}
-
 }

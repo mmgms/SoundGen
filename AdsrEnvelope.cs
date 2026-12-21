@@ -1,67 +1,66 @@
 using Godot;
+namespace Synth;
 
 public class AdrsEnvelope
 {
-	public float attackSec;
-	public float decaySec;
-	public float releaseSec;	
-	public float sustainPerc;
-
-	public Curve attackCurve=null;
-	public Curve decayCurve=null;
-	public Curve releaseCurve=null;
-
+	public double attackSec;
+	public double decaySec;
+	public double releaseSec;	
+	public double sustainAmplitude;
+	public double startAmplitude;
 
 	public AdrsEnvelope(
-		float attackMs, float decayMs, float releaseMs, float sustainPerc = 0.25f,
-		Curve attackCurve = null,
-		Curve decayCurve = null,
-		Curve releaseCurve = null)
+		double attackMs, double decayMs, double releaseMs, double sustainAmplitude , double startAmplitude = 1)
 	{
 		this.attackSec = attackMs / 1000;
 		this.decaySec = decayMs / 1000;
 		this.releaseSec = releaseMs / 1000;
-		this.sustainPerc = sustainPerc;
-		this.attackCurve = attackCurve;
-		this.decayCurve = decayCurve;
-		this.releaseCurve = releaseCurve;
-		if (attackCurve == null)
-		{
-			this.attackCurve = getLinearPreset(Vector2.Zero, Vector2.One);
-		}
-		if (decayCurve == null)
-		{
-			this.decayCurve = getLinearPreset(Vector2.Zero, Vector2.One);
-		}
-		if (releaseCurve == null)
-		{
-			this.releaseCurve = getLinearPreset(Vector2.Zero, Vector2.One);
-		}
+		this.startAmplitude = startAmplitude;
+		this.sustainAmplitude = sustainAmplitude;
 	}
 
-	private static Curve getLinearPreset(Vector2 start, Vector2 end)
+	public double getValue(double time, double timeOn, double timeOff, bool isOn)
 	{
-		var curve = new Curve();
-		curve.AddPoint(start);
-		curve.AddPoint(end);
-		curve.SetPointRightMode(0, Curve.TangentMode.Linear);
-		curve.SetPointLeftMode(1, Curve.TangentMode.Linear);
-		return curve;
+		double amp = 0;
+		double releaseAmp = 0;
+
+		if (isOn)
+		{
+			double lifetime = time - timeOn;
+			amp = getAmp(lifetime);
+		}
+		else
+		{
+			double lifetime = timeOff - timeOn;
+
+			releaseAmp = getAmp(lifetime);
+			amp = ((time - timeOff) / releaseSec) * (0 - releaseAmp) + releaseAmp;
+		}
+		if (amp <= 0.01)
+		{
+			amp = 0;
+		}
+		return amp;
+
 	}
 
-	public float evaluate(float pressedTime, float releasedTime, bool isPressed)
+	private double getAmp(double lifetime)
 	{
-
-		var value =  attackCurve.SampleBaked(pressedTime /attackSec);
-		var decayTimer = Mathf.Max(0, pressedTime - attackSec) + releasedTime;
-
-		value *= 1-decayCurve.SampleBaked(decayTimer/decaySec);
-
-		if (!isPressed)
+		if (lifetime <= attackSec)
 		{
-			value *= 1 - releaseCurve.SampleBaked(releasedTime / releaseSec);
+			return lifetime / attackSec * startAmplitude;
 		}
 
-		return value;
+		if (lifetime > attackSec && lifetime <= attackSec + decaySec)
+		{
+			return ((lifetime - attackSec) / decaySec) * (sustainAmplitude - startAmplitude) + startAmplitude;
+		}
+
+		if (lifetime > (attackSec + decaySec))
+		{
+			return sustainAmplitude;
+		}
+
+		return 0;
 	}
 }
