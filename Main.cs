@@ -311,7 +311,7 @@ public partial class Main : Node2D
 			}
 		});
 		syntesizer = new Syntesizer();
-		var bell = new Bell(0.2);
+		var bell = new Harmonica(0.05);
 		var drumKick = new DrumKick(0.25);
 		var drumSnare = new DrumSnare(0.25);
 		var drumHiHat = new DrumHiHat(0.25);

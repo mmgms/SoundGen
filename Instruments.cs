@@ -4,18 +4,16 @@ using System.Diagnostics;
 using Godot;
 
 namespace Synth;
-
-public class Bell: IInstrument
+public class AdsrSamplerCache
 {
-	public AdrsEnvelope env;	
-	public double vol;
 	private Dictionary<double, double> adsrPrevAmpPerHz = [];
-	public Bell(double vol = 1)
+	private AdrsEnvelope env;
+	public AdsrSamplerCache(AdrsEnvelope env)
 	{
-		this.vol = vol;
-		env = new AdrsEnvelope(0.01, 0.5, 1.0, 0.8);
+		this.env = env;
 	}
-	public (double, bool) sound(double time, Note note)
+
+	public (double, bool) getValue(double time, Note note)
 	{
 		var finished = false;
 		var isOnAttackPhase = (time - note.timeStampOn) < env.attackSec;
@@ -25,7 +23,6 @@ public class Bell: IInstrument
 			if (adsrPrevAmpPerHz.TryGetValue(note.hz, out double value))
 			{
 				prevAmp = value;
-				// GD.Print("---------Using Prev amp");
 			}
 		}
 		double amp = env.getValue(time, note.timeStampOn, note.timeStampOff, note.isOn, prevAmp);
@@ -38,16 +35,78 @@ public class Bell: IInstrument
 		{
 			adsrPrevAmpPerHz[note.hz] = amp;
 		}
+		return (amp, finished);
+	}
+}
+
+public class Bell: IInstrument
+{
+	public AdrsEnvelope env;	
+	public AdsrSamplerCache envSampler;
+	public double vol;
+	public Bell(double vol = 1)
+	{
+		this.vol = vol;
+		env = new AdrsEnvelope(0.01, 1.0, 1.0, 0.0);
+		envSampler = new AdsrSamplerCache(env);
+	}
+	public (double, bool) sound(double time, Note note)
+	{
+		var (amp, finished) = envSampler.getValue(time, note);
 
 		var sound = 
 			+ 1 * Oscillator.getValue(Oscillator.Type.Sine, note.hz, time - note.timeStampOn, 5, 0.001)
 			+ 0.5 * Oscillator.getValue(Oscillator.Type.Sine, note.hz * 2, time - note.timeStampOn)
 			+ 0.25 * Oscillator.getValue(Oscillator.Type.Sine, note.hz * 4, time - note.timeStampOn);
 		return (sound * amp * vol , finished);
-
-
 	}
 }
+public class Bell8: IInstrument
+{
+	public AdrsEnvelope env;	
+	public AdsrSamplerCache envSampler;
+	public double vol;
+	public Bell8(double vol = 1)
+	{
+		this.vol = vol;
+		env = new AdrsEnvelope(0.01, 0.5, 1.0, 0.8);
+		envSampler = new AdsrSamplerCache(env);
+	}
+	public (double, bool) sound(double time, Note note)
+	{
+		var (amp, finished) = envSampler.getValue(time, note);
+
+		var sound = 
+			+ 1 * Oscillator.getValue(Oscillator.Type.Square, note.hz, time - note.timeStampOn, 5, 0.001)
+			+ 0.5 * Oscillator.getValue(Oscillator.Type.Sine, note.hz * 2, time - note.timeStampOn)
+			+ 0.25 * Oscillator.getValue(Oscillator.Type.Sine, note.hz * 4, time - note.timeStampOn);
+		return (sound * amp * vol , finished);
+	}
+}
+public class Harmonica: IInstrument
+{
+	public AdrsEnvelope env;	
+	public AdsrSamplerCache envSampler;
+	public double vol;
+	public Harmonica(double vol = 0.3)
+	{
+		this.vol = vol;
+		env = new AdrsEnvelope(0.0, 1.0, 0.1, 0.95);
+		envSampler = new AdsrSamplerCache(env);
+	}
+	public (double, bool) sound(double time, Note note)
+	{
+		var (amp, finished) = envSampler.getValue(time, note);
+
+		var sound = 
+			+ 1 * Oscillator.getValue(Oscillator.Type.SawAnalog, note.hz/2, time - note.timeStampOn, 5, 0.001)
+			+ 1 * Oscillator.getValue(Oscillator.Type.Square, note.hz, time - note.timeStampOn, 5, 0.001)
+			+ 0.5 * Oscillator.getValue(Oscillator.Type.Square, note.hz * 2, time - note.timeStampOn)
+			+ 0.05 * Oscillator.getValue(Oscillator.Type.Noise, note.hz * 4, time - note.timeStampOn);
+		return (sound * amp * vol , finished);
+	}
+}
+
 
 public class DrumKick: IInstrument
 {
