@@ -49,9 +49,89 @@ public partial class Main : Node2D
 
 		}
 
+		public class Sequencer
+		{
+			private int nBeats;
+			private int nSubBeats;
+			private double tempo;
+			private double beatTime;
+			private int currentBeat;
+			private int totalBeats;
+			private double accumulate;
+			private double lastTime;
+			public Action<NoteCommand> executeCommand;
+
+			private class Channel
+			{
+				public String beat;
+				public int instrumentId;
+				public double hz;
+			}
+
+			private List<Channel> channels = [];
+
+			public Sequencer(double tempo, int beats=4, int subbeats=4)
+			{
+				this.nBeats = beats;
+				this.nSubBeats = subbeats;
+				this.tempo = tempo;
+				beatTime = (60d / tempo) / (double)nSubBeats;
+				currentBeat = 0;
+				totalBeats = nSubBeats * nBeats;
+				accumulate = 0;
+			}
+
+			public void addChannel(int instrumentId, String beat, double hz)
+			{
+				channels.Add(new Channel
+				{
+					beat = beat,
+					instrumentId = instrumentId,
+					hz = hz
+				});
+			}
+
+			public void update(double time)
+			{
+				var elapsedTime = time - lastTime;
+				lastTime = time;
+				accumulate += elapsedTime;
+				while(accumulate >= beatTime)
+				{
+					accumulate -= beatTime;
+					currentBeat += 1;
+					if(currentBeat >= totalBeats)
+					{
+						currentBeat = 0;
+					}
+
+					int c = 0;
+					foreach (var channel in channels)
+					{
+
+						// GD.Print($" Beat: {currentBeat} at {time}");
+						if (channel.beat[currentBeat] == 'X')
+						{
+							executeCommand(new NoteCommand
+							{
+								type = NoteCommand.Type.Play,
+								instrument = channel.instrumentId,
+								timestamp = time,
+								hz = channel.hz
+							});
+						}
+						c += 1;
+					}
+				}
+
+			}
+		}
+
 		public List<NoteInfo> noteInfos = [];
 
 		public List<NoteCommand> noteCommands = [];
+
+		public List<Sequencer> sequencers = [];
 
 		public Action<NoteCommand> executeCommand;
 
@@ -71,6 +151,12 @@ public partial class Main : Node2D
 			};
 
 			noteInfos.Add(noteInfo);
+		}
+
+		public void addSequencer(Sequencer sequencer)
+		{
+			sequencers.Add(sequencer);
+			sequencer.executeCommand = executeCommand;
 		}
 
 		public void commit()
@@ -117,6 +203,11 @@ public partial class Main : Node2D
 		private int currCommIdx = 0;
 		public void update(double time)
 		{
+			foreach (var sequencer in sequencers)
+			{
+				sequencer.update(time);
+			}
+
 			if (currCommIdx >= noteCommands.Count)
 			{
 				return;
@@ -139,6 +230,7 @@ public partial class Main : Node2D
 				}
 			}
 
+
 		}
 	}
 
@@ -158,13 +250,26 @@ public partial class Main : Node2D
 		});
 		syntesizer = new Syntesizer();
 		var bell = new Bell(0.2);
+		var drumKick = new DrumKick(0.25);
+		var drumSnare = new DrumSnare(0.25);
+		var drumHiHat = new DrumHiHat(0.25);
 
 		var bellId = syntesizer.addInstrument(bell);
+		var drumKickId = syntesizer.addInstrument(drumKick);
+		var drumSnareId = syntesizer.addInstrument(drumSnare);
+		var drumHiHatId = syntesizer.addInstrument(drumHiHat);
 
 		var notePressDurSec = 0.7f;
 
 		var noteUtils = new NoteUtils();
 		var chordProgression = new List<int>(){1, 5, 6, 4};
+
+		var sequencer = new Song.Sequencer(90, 4, 4);
+		sequencer.addChannel(drumKickId,   "X...X...X..X.X..", 60);
+		sequencer.addChannel(drumSnareId,  "..X...X...X...X.", 165);
+		sequencer.addChannel(drumHiHatId,  "X.X.X.X.X.X.X.XX", 300);
+		// sequencer.addChannel(drumKickId, "X...X...X...X...", 60);
+		song.addSequencer(sequencer);
 
 		foreach (var i in Enumerable.Range(0, chordProgression.Count))
 		{

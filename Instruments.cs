@@ -32,3 +32,94 @@ public class Bell: IInstrument
 
 	}
 }
+
+public class DrumKick: IInstrument
+{
+	public AdrsEnvelope env;	
+	public double vol;
+	public double maxLifetime;
+
+	public DrumKick(double vol = 1)
+	{
+		this.vol = vol;
+		env = new AdrsEnvelope(0.01, 0.15, 0.0, 0.0);
+		maxLifetime = 1.5;
+	}
+	public (double, bool) sound(double time, Note note)
+	{
+		var finished = false;
+		double amp = env.getValue(time, note.timeStampOn, note.timeStampOff, note.isOn);
+		if (maxLifetime > 0 && (time - note.timeStampOn) > maxLifetime)
+		{
+			finished = true;
+		}
+
+		var sound = 
+			+ 0.99 * Oscillator.getValue(Oscillator.Type.Sine, note.hz, time - note.timeStampOn, 1, 1)
+			+ 0.01 * Oscillator.getValue(Oscillator.Type.Noise, 0, time - note.timeStampOn);
+		return (sound * amp * vol , finished);
+
+
+	}
+}
+
+public class DrumSnare: IInstrument
+{
+	public AdrsEnvelope env;	
+	public double vol;
+	public double maxLifetime;
+
+	public DrumSnare(double vol = 1)
+	{
+		this.vol = vol;
+		env = new AdrsEnvelope(0.0, 0.2, 0.0, 0.0);
+		maxLifetime = 1.0;
+	}
+	public (double, bool) sound(double time, Note note)
+	{
+		var finished = false;
+		double amp = env.getValue(time, note.timeStampOn, note.timeStampOff, note.isOn);
+		if (maxLifetime > 0 && (time - note.timeStampOn) > maxLifetime)
+		{
+			finished = true;
+		}
+
+		var sound = 
+			+ 0.5 * Oscillator.getValue(Oscillator.Type.Sine, note.hz, time - note.timeStampOn, 0.5, 1)
+			+ 0.5 * Oscillator.getValue(Oscillator.Type.Noise, 0, time - note.timeStampOn);
+		return (sound * amp * vol , finished);
+
+
+	}
+
+}
+public class DrumHiHat: IInstrument
+{
+	public AdrsEnvelope env;	
+	public double vol;
+	public double maxLifetime;
+
+	public DrumHiHat(double vol = 0.5)
+	{
+		this.vol = vol;
+		env = new AdrsEnvelope(0.01, 0.05, 0.0, 0.0);
+		maxLifetime = 1.0;
+	}
+	public (double, bool) sound(double time, Note note)
+	{
+		var finished = false;
+		double amp = env.getValue(time, note.timeStampOn, note.timeStampOff, note.isOn);
+		if (maxLifetime > 0 && (time - note.timeStampOn) > maxLifetime)
+		{
+			finished = true;
+		}
+
+		var sound = 
+			+ 0.1 * Oscillator.getValue(Oscillator.Type.Square, note.hz, time - note.timeStampOn, 1.5, 1)
+			+ 0.9 * Oscillator.getValue(Oscillator.Type.Noise, 0, time - note.timeStampOn);
+		return (sound * amp * vol , finished);
+
+
+	}
+
+}

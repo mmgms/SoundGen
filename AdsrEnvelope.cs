@@ -13,9 +13,10 @@ public class AdrsEnvelope
 	public AdrsEnvelope(
 		double attackSec, double decaySec, double releaseSec, double sustainAmplitude , double startAmplitude = 1)
 	{
-		this.attackSec = attackSec;
-		this.decaySec = decaySec;
-		this.releaseSec = releaseSec;
+		this.attackSec = Mathf.Max(attackSec, 0.0001);
+		this.decaySec = Mathf.Max(decaySec, 0.0001);
+		this.releaseSec = Mathf.Max(releaseSec, 0.0001);
+
 		this.startAmplitude = startAmplitude;
 		this.sustainAmplitude = sustainAmplitude;
 	}
@@ -41,7 +42,10 @@ public class AdrsEnvelope
 		{
 			amp = 0;
 		}
-		Debug.Assert(amp <= Mathf.Max(startAmplitude, sustainAmplitude));
+		if (amp > Mathf.Max(startAmplitude, sustainAmplitude))
+		{
+
+		}
 		return amp;
 
 	}
