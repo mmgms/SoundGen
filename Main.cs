@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 
 using Synth;
+using System.Diagnostics;
 
 public partial class Main : Node2D
 {
@@ -32,6 +33,7 @@ public partial class Main : Node2D
 	{
 		public class NoteInfo
 		{
+			public String name;
 			public double start;
 			public double duration;
 			public double hz;
@@ -41,6 +43,7 @@ public partial class Main : Node2D
 		public class NoteCommand
 		{
 			public enum Type {Play, Stop}
+			public String noteName;
 			public Type type;
 			public double timestamp;
 			public double duration;
@@ -140,10 +143,11 @@ public partial class Main : Node2D
 			executeCommand = executeCommandAction;
 		}
 
-		public void addNote(int instrumentid, double start, double duration, double hz)
+		public void addNote(int instrumentid, double start, double duration, double hz, string name="")
 		{
 			var noteInfo = new NoteInfo
 			{
+				name = name,
 				start = start,
 				duration = duration,
 				hz = hz,
@@ -166,6 +170,7 @@ public partial class Main : Node2D
 				noteCommands.Add(new NoteCommand
 				{
 					type = NoteCommand.Type.Play,
+					noteName = note.name,
 					timestamp = note.start,
 					duration = note.duration,
 					hz = note.hz,
@@ -175,6 +180,7 @@ public partial class Main : Node2D
 				noteCommands.Add(new NoteCommand
 				{
 					type = NoteCommand.Type.Stop,
+					noteName = note.name,
 					timestamp = note.start + note.duration - 0.001,
 					hz = note.hz,
 					instrument = note.instrumentId
@@ -196,8 +202,9 @@ public partial class Main : Node2D
 
 			foreach (var comm in noteCommands)
 			{
-				GD.Print($"{comm.type}, {comm.hz}, {comm.timestamp}, {comm.duration}");
+				GD.Print($"{comm.type}, {comm.noteName}, {comm.timestamp}, {comm.duration}");
 			}
+			GD.Print($"Num of Notes {(float)noteCommands.Count/2}");
 		}
 
 		private int currCommIdx = 0;
@@ -235,6 +242,61 @@ public partial class Main : Node2D
 	}
 
 	public Song song;
+
+	public void addMelody(Song song, int instrument, String melody, double bpm, int beats, int subbeats)
+	{
+		var noteUtils = new NoteUtils();
+		double beatDuration = 60d / bpm / subbeats;
+
+		double currentTime = 0;	
+		string currentNote = null;
+		double currentHz = 0;
+		double currentNoteDuration = 0;
+		double currentNoteStart = 0;
+		foreach (var c in melody)
+		{
+			if (char.IsWhiteSpace(c))
+			{
+				continue;
+			}
+			if (char.IsNumber(c))
+			{
+				Debug.Assert(currentNote != null);
+				currentHz = noteUtils.getFrequencyPerNote(currentNote, int.Parse(c.ToString()));
+				continue;
+			}
+			if (c == '-')
+			{
+				Debug.Assert(currentNote != null);
+				currentNoteDuration += beatDuration;
+				currentTime += beatDuration;
+				continue;
+			}
+			if (c == '.')
+			{
+				if (currentNote != null)
+				{
+					song.addNote(instrument, currentNoteStart, currentNoteDuration, currentHz, currentNote);
+					currentNote = null;
+				}
+				currentTime += beatDuration;
+				continue;
+			}
+			// char is note
+			if (currentNote != null)
+			{
+				song.addNote(instrument, currentNoteStart, currentNoteDuration, currentHz, currentNote);
+			}
+			currentNote = c.ToString();
+			currentHz = noteUtils.getFrequencyPerNote(currentNote);
+			currentNoteStart = currentTime;
+			currentNoteDuration = beatDuration;
+
+			currentTime += beatDuration;
+
+		}
+
+	}
 	private async Task test()
 	{
 		song = new Song((comm) =>
@@ -259,27 +321,27 @@ public partial class Main : Node2D
 		var drumSnareId = syntesizer.addInstrument(drumSnare);
 		var drumHiHatId = syntesizer.addInstrument(drumHiHat);
 
-		var notePressDurSec = 0.7f;
+		// var notePressDurSec = 0.7f;
 
-		var noteUtils = new NoteUtils();
-		var chordProgression = new List<int>(){1, 5, 6, 4};
+		// var noteUtils = new NoteUtils();
+		// var chordProgression = new List<int>(){1, 5, 6, 4};
 
-		var sequencer = new Song.Sequencer(90, 4, 4);
-		sequencer.addChannel(drumKickId,   "X...X...X..X.X..", 60);
-		sequencer.addChannel(drumSnareId,  "..X...X...X...X.", 165);
-		sequencer.addChannel(drumHiHatId,  "X.X.X.X.X.X.X.XX", 300);
-		// sequencer.addChannel(drumKickId, "X...X...X...X...", 60);
-		song.addSequencer(sequencer);
+		// var sequencer = new Song.Sequencer(90, 4, 4);
+		// sequencer.addChannel(drumKickId,   "X...X...X..X.X..", 60);
+		// sequencer.addChannel(drumSnareId,  "..X...X...X...X.", 165);
+		// sequencer.addChannel(drumHiHatId,  "X.X.X.X.X.X.X.XX", 300);
+		// song.addSequencer(sequencer);
 
-		foreach (var i in Enumerable.Range(0, chordProgression.Count))
-		{
-			var chord = chordProgression[i];
-			foreach (var (note, octave) in noteUtils.getMajorChord("C", chord ))
-			{
-				var hz = noteUtils.getFrequencyPerNote(note, octave);
-				song.addNote(bellId, i*notePressDurSec, notePressDurSec, hz);
-			}
-		}
+		// foreach (var i in Enumerable.Range(0, chordProgression.Count))
+		// {
+		// 	var chord = chordProgression[i];
+		// 	foreach (var (note, octave) in noteUtils.getMajorChord("C", chord ))
+		// 	{
+		// 		var hz = noteUtils.getFrequencyPerNote(note, octave);
+		// 		song.addNote(bellId, i*notePressDurSec, notePressDurSec, hz);
+		// 	}
+		// }
+		addMelody(song, bellId, "G1-- E1-- C1-- G-- ABC1 A-C1 G----- D1-- G1-- E1-- C1-- ABC1 D1-E1 D1----E1 F1E1D1 G1-E1 D1C1---D1", 62, 3, 4);
 		song.commit();
 
 		compressor = new Compressor();

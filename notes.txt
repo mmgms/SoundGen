@@ -11,7 +11,7 @@ increment = pulseHz * dt
 phase(t) = PosMod(phase(t-1) + increment, 1.0) :ensure within 0 - 1 interval
 
 
-
+G-- E-- C-- G-- ABC A-C G----- D-- G-- E-- C-- ABC D-E D----E FED G-E DC---D
 
 
 ## What i probably need
