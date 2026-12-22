@@ -332,6 +332,7 @@ public partial class Main : Node2D
 		}
 
 		compressor.update(frames, timestep);
+		Limiter.limitAudio(frames);
 
 		var framesLR = new Vector2[framesAvailable];
 
