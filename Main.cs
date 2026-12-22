@@ -295,7 +295,19 @@ public partial class Main : Node2D
 			currentTime += beatDuration;
 
 		}
+		if (currentNote != null)
+		{
+			song.addNote(instrument, currentNoteStart, currentNoteDuration, currentHz, currentNote);
+			currentNote = null;
+		}
 
+	}
+	public class SongInfo
+	{
+		public String melody;
+		public int beats;
+		public int subBeats;
+		public int bpm;
 	}
 	private async Task test()
 	{
@@ -321,27 +333,30 @@ public partial class Main : Node2D
 		var drumSnareId = syntesizer.addInstrument(drumSnare);
 		var drumHiHatId = syntesizer.addInstrument(drumHiHat);
 
-		// var notePressDurSec = 0.7f;
-
-		// var noteUtils = new NoteUtils();
-		// var chordProgression = new List<int>(){1, 5, 6, 4};
-
 		// var sequencer = new Song.Sequencer(90, 4, 4);
 		// sequencer.addChannel(drumKickId,   "X...X...X..X.X..", 60);
 		// sequencer.addChannel(drumSnareId,  "..X...X...X...X.", 165);
 		// sequencer.addChannel(drumHiHatId,  "X.X.X.X.X.X.X.XX", 300);
 		// song.addSequencer(sequencer);
 
-		// foreach (var i in Enumerable.Range(0, chordProgression.Count))
-		// {
-		// 	var chord = chordProgression[i];
-		// 	foreach (var (note, octave) in noteUtils.getMajorChord("C", chord ))
-		// 	{
-		// 		var hz = noteUtils.getFrequencyPerNote(note, octave);
-		// 		song.addNote(bellId, i*notePressDurSec, notePressDurSec, hz);
-		// 	}
-		// }
-		addMelody(song, bellId, "G5-- E5-- C5-- G-- ABC5 A-C5 G----- D5-- G5-- E5-- C5-- ABC5 D5-E5 D5----E5 F5E5D5 G5-E5 D5C5---D5", 62, 3, 4);
+		var dbSong = new SongInfo
+		{
+			bpm = 62,
+			beats = 3,
+			subBeats = 4,
+			melody = "G5-- E5-- C5-- G-- ABC5 A-C5 G----- D5-- G5-- E5-- C5-- ABC5 D5-E5 D5----E5 F5E5D5 G5-E5 D5C5---D5",
+		};
+
+		var mlSong = new SongInfo
+		{
+			bpm = 102,
+			beats = 4,
+			subBeats = 2,
+			melody = "AGFGAAA-GGG-AC5C5-AGFGAAAAGGAGF---"
+		};
+		var songinfo = mlSong;
+
+		addMelody(song, bellId, songinfo.melody, songinfo.bpm, songinfo.beats, songinfo.subBeats);
 		song.commit();
 
 		compressor = new Compressor();

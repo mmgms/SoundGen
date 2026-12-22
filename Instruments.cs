@@ -25,6 +25,7 @@ public class AdsrSamplerCache
 				prevAmp = value;
 			}
 		}
+
 		double amp = env.getValue(time, note.timeStampOn, note.timeStampOff, note.isOn, prevAmp);
 		if (amp <= 0 && (time - note.timeStampOn) > 0)
 		{
@@ -42,17 +43,20 @@ public class AdsrSamplerCache
 public class Bell: IInstrument
 {
 	public AdrsEnvelope env;	
-	public AdsrSamplerCache envSampler;
 	public double vol;
 	public Bell(double vol = 1)
 	{
 		this.vol = vol;
 		env = new AdrsEnvelope(0.01, 1.0, 1.0, 0.0);
-		envSampler = new AdsrSamplerCache(env);
 	}
 	public (double, bool) sound(double time, Note note)
 	{
-		var (amp, finished) = envSampler.getValue(time, note);
+		var finished = false;
+		double amp = env.getValue(time, note.timeStampOn, note.timeStampOff, note.isOn);
+		if (amp <= 0 && (time - note.timeStampOn) > 0)
+		{
+			finished = true;
+		}
 
 		var sound = 
 			+ 1 * Oscillator.getValue(Oscillator.Type.Sine, note.hz, time - note.timeStampOn, 5, 0.001)
@@ -64,18 +68,21 @@ public class Bell: IInstrument
 public class Bell8: IInstrument
 {
 	public AdrsEnvelope env;	
-	public AdsrSamplerCache envSampler;
 	public double vol;
 	public Bell8(double vol = 1)
 	{
 		this.vol = vol;
 		env = new AdrsEnvelope(0.01, 0.5, 1.0, 0.8);
-		envSampler = new AdsrSamplerCache(env);
 	}
 	public (double, bool) sound(double time, Note note)
 	{
-		var (amp, finished) = envSampler.getValue(time, note);
 
+		var finished = false;
+		double amp = env.getValue(time, note.timeStampOn, note.timeStampOff, note.isOn);
+		if (amp <= 0 && (time - note.timeStampOn) > 0)
+		{
+			finished = true;
+		}
 		var sound = 
 			+ 1 * Oscillator.getValue(Oscillator.Type.Square, note.hz, time - note.timeStampOn, 5, 0.001)
 			+ 0.5 * Oscillator.getValue(Oscillator.Type.Sine, note.hz * 2, time - note.timeStampOn)
@@ -86,17 +93,20 @@ public class Bell8: IInstrument
 public class Harmonica: IInstrument
 {
 	public AdrsEnvelope env;	
-	public AdsrSamplerCache envSampler;
 	public double vol;
 	public Harmonica(double vol = 0.3)
 	{
 		this.vol = vol;
 		env = new AdrsEnvelope(0.0, 1.0, 0.1, 0.95);
-		envSampler = new AdsrSamplerCache(env);
 	}
 	public (double, bool) sound(double time, Note note)
 	{
-		var (amp, finished) = envSampler.getValue(time, note);
+		var finished = false;
+		double amp = env.getValue(time, note.timeStampOn, note.timeStampOff, note.isOn);
+		if (amp <= 0 && (time - note.timeStampOn) > 0)
+		{
+			finished = true;
+		}
 
 		var sound = 
 			+ 1 * Oscillator.getValue(Oscillator.Type.SawAnalog, note.hz/2, time - note.timeStampOn, 5, 0.001)
