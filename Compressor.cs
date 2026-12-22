@@ -48,7 +48,7 @@ public class Compressor
 				continue;
 			}
 
-			double inputDb = signedAmplitudeToDb(val);
+			double inputDb = SoundUtils.signedAmplitudeToDb(val);
 			double reductionDb = inputDb - applyVolumeCurve(inputDb, thresholdDB, smoothWidthDb, ratio);
 			targetReductionDb = Mathf.Max(targetReductionDb, Mathf.Max(0, reductionDb));
 
@@ -56,10 +56,8 @@ public class Compressor
 			smoothedReductionDb += (targetReductionDb - smoothedReductionDb) * timestep * attackSpeed;
 
 			double outputDb = inputDb - smoothedReductionDb;
-			buffer[i] = dbToAmplitude(outputDb) * Mathf.Sign(val);
+			buffer[i] = SoundUtils.dbToAmplitude(outputDb) * Mathf.Sign(val);
 		}
 	}
 
-	public static double signedAmplitudeToDb(double amp) => 10 * Math.Log10(amp * amp); 
-	public static double dbToAmplitude(double db) => Math.Pow(10, db / 20); 
 }
