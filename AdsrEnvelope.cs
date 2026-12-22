@@ -21,7 +21,7 @@ public class AdrsEnvelope
 		this.sustainAmplitude = sustainAmplitude;
 	}
 
-	public double getValue(double time, double timeOn, double timeOff, bool isOn)
+	public double getValue(double time, double timeOn, double timeOff, bool isOn, double prevAmp=0)
 	{
 		double amp = 0;
 		double releaseAmp = 0;
@@ -29,13 +29,13 @@ public class AdrsEnvelope
 		if (isOn)
 		{
 			double lifetime = time - timeOn;
-			amp = getAmp(lifetime);
+			amp = getAmp(lifetime, prevAmp);
 		}
 		else
 		{
 			double lifetime = timeOff - timeOn;
 
-			releaseAmp = getAmp(lifetime);
+			releaseAmp = getAmp(lifetime, prevAmp);
 			amp = ((time - timeOff) / releaseSec) * (0 - releaseAmp) + releaseAmp;
 		}
 		if (amp <= 0)
@@ -50,11 +50,11 @@ public class AdrsEnvelope
 
 	}
 
-	private double getAmp(double lifetime)
+	private double getAmp(double lifetime, double prevAmp)
 	{
 		if (lifetime <= attackSec)
 		{
-			return lifetime / attackSec * startAmplitude;
+			return lifetime / attackSec * (startAmplitude - prevAmp ) + prevAmp;
 		}
 
 		if (lifetime > attackSec && lifetime <= attackSec + decaySec)

@@ -1,4 +1,5 @@
 
+using System.Collections.Generic;
 using System.Diagnostics;
 using Godot;
 
@@ -8,7 +9,7 @@ public class Bell: IInstrument
 {
 	public AdrsEnvelope env;	
 	public double vol;
-
+	private Dictionary<double, double> adsrPrevAmpPerHz = [];
 	public Bell(double vol = 1)
 	{
 		this.vol = vol;
@@ -17,10 +18,25 @@ public class Bell: IInstrument
 	public (double, bool) sound(double time, Note note)
 	{
 		var finished = false;
-		double amp = env.getValue(time, note.timeStampOn, note.timeStampOff, note.isOn);
+		var isOnAttackPhase = (time - note.timeStampOn) < env.attackSec;
+		double prevAmp = 0;
+		if (isOnAttackPhase)
+		{
+			if (adsrPrevAmpPerHz.TryGetValue(note.hz, out double value))
+			{
+				prevAmp = value;
+				// GD.Print("---------Using Prev amp");
+			}
+		}
+		double amp = env.getValue(time, note.timeStampOn, note.timeStampOff, note.isOn, prevAmp);
 		if (amp <= 0 && (time - note.timeStampOn) > 0)
 		{
+			adsrPrevAmpPerHz.Remove(note.hz);
 			finished = true;
+		}
+		if (!note.isOn)
+		{
+			adsrPrevAmpPerHz[note.hz] = amp;
 		}
 
 		var sound = 
