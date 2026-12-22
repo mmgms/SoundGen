@@ -243,7 +243,7 @@ public partial class Main : Node2D
 
 	public Song song;
 
-	public void addMelody(Song song, int instrument, String melody, double bpm, int beats, int subbeats)
+	public void addMelody(Song song, int instrument, String melody, double bpm, int beats, int subbeats, int octaveShift=0)
 	{
 		var noteUtils = new NoteUtils();
 		double beatDuration = 60d / bpm / subbeats;
@@ -262,7 +262,7 @@ public partial class Main : Node2D
 			if (char.IsNumber(c))
 			{
 				Debug.Assert(currentNote != null);
-				currentHz = noteUtils.getFrequencyPerNote(currentNote, int.Parse(c.ToString()));
+				currentHz = noteUtils.getFrequencyPerNote(currentNote, int.Parse(c.ToString()) - 4 + octaveShift);
 				continue;
 			}
 			if (c == '-')
@@ -288,7 +288,7 @@ public partial class Main : Node2D
 				song.addNote(instrument, currentNoteStart, currentNoteDuration, currentHz, currentNote);
 			}
 			currentNote = c.ToString();
-			currentHz = noteUtils.getFrequencyPerNote(currentNote);
+			currentHz = noteUtils.getFrequencyPerNote(currentNote, octaveShift);
 			currentNoteStart = currentTime;
 			currentNoteDuration = beatDuration;
 
@@ -341,7 +341,7 @@ public partial class Main : Node2D
 		// 		song.addNote(bellId, i*notePressDurSec, notePressDurSec, hz);
 		// 	}
 		// }
-		addMelody(song, bellId, "G1-- E1-- C1-- G-- ABC1 A-C1 G----- D1-- G1-- E1-- C1-- ABC1 D1-E1 D1----E1 F1E1D1 G1-E1 D1C1---D1", 62, 3, 4);
+		addMelody(song, bellId, "G5-- E5-- C5-- G-- ABC5 A-C5 G----- D5-- G5-- E5-- C5-- ABC5 D5-E5 D5----E5 F5E5D5 G5-E5 D5C5---D5", 62, 3, 4);
 		song.commit();
 
 		compressor = new Compressor();
