@@ -1,4 +1,7 @@
+using Godot;
+using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 
 namespace Synth;
@@ -9,6 +12,7 @@ public interface IInstrument
 }
 public class Note
 {
+	public bool isOn;
 	public double timeStampOn;
 	public double timeStampOff;
 	public int instrumentId;
@@ -19,11 +23,10 @@ public class Note
 
 public class Syntesizer
 {
-	Dictionary<int, Note> notes = [];
+	List<Note> notes = [];
 	Dictionary<int, IInstrument> instruments = [];
 
 	int currInstrId = 0;
-	int currNoteId = 0;
 
 	public int addInstrument(IInstrument instrument)
 	{
@@ -36,8 +39,7 @@ public class Syntesizer
 	public double sound(double time)
 	{
 		double mixedOut = 0;
-
-		foreach (var (id, note) in notes)
+		foreach (var note in notes)
 		{
 			var (sound, noteFinished) = instruments[note.instrumentId].sound(time, note);
 
@@ -48,26 +50,49 @@ public class Syntesizer
 			}
 		}
 
-		var idToRemove = notes.Where((x) => x.Value.active = false).Select((x) => x.Key).ToList();
-		idToRemove.ForEach((x) => notes.Remove(x));
+		notes.RemoveAll((x) => !x.active);
 
 		return mixedOut;
 	}
 
-	public void playNote(int id, double hz, double time, int instrumentId)
+	public void playNote(double hz, double timeStamp, double duration, int instrumentId)
 	{
-		notes[id] = new Note
+		var note = notes.Find((x) => x.instrumentId == instrumentId && Mathf.IsEqualApprox(x.hz, hz));
+		if (note != null)
 		{
+			GD.Print($"Playing again {hz} at {timeStamp}");
+			note.active = true;
+			note.timeStampOn = timeStamp;
+			note.isOn = true;
+
+			return;
+		}
+		GD.Print($"Playing {hz} at {timeStamp}");
+		notes.Add(new Note
+		{
+			isOn = true,
 			hz = hz,
 			instrumentId = instrumentId,
-			timeStampOn = time,
+			timeStampOn = timeStamp,
+			timeStampOff = timeStamp + duration,
 			active = true
-		};
+		});
 	}
 	
-	public void stopNote(int id, double time)
+	public void stopNote(double hz, int instrument, double timeStamp)
 	{
-		notes[id].timeStampOff = time;
+		var note = notes.Find((x) => x.instrumentId == instrument && Mathf.IsEqualApprox(x.hz, hz));
+		if (note != null)
+		{
+			GD.Print($"Stop Playing {hz} at {timeStamp}");
+			note.timeStampOff = timeStamp;
+			note.isOn = false;
+		}
+		else
+		{
+			GD.Print($"failed Stop Playing {hz} at {timeStamp}");
+
+		}
 	}
 
 }

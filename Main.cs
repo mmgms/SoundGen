@@ -33,20 +33,39 @@ public partial class Main : Node2D
 		public class NoteInfo
 		{
 			public double start;
-			public double end;
+			public double duration;
 			public double hz;
 			public int instrumentId;
 		}
 
+		public class NoteCommand
+		{
+			public enum Type {Play, Stop}
+			public Type type;
+			public double timestamp;
+			public double duration;
+			public double hz;
+			public int instrument;
+
+		}
+
 		public List<NoteInfo> noteInfos = [];
 
-		public List<int> notesPlaying = [];
+		public List<NoteCommand> noteCommands = [];
+
+		public Action<NoteCommand> executeCommand;
+
+		public Song(Action<NoteCommand> executeCommandAction)
+		{
+			executeCommand = executeCommandAction;
+		}
+
 		public void addNote(int instrumentid, double start, double duration, double hz)
 		{
 			var noteInfo = new NoteInfo
 			{
 				start = start,
-				end = start + duration,
+				duration = duration,
 				hz = hz,
 				instrumentId = instrumentid
 			};
@@ -54,56 +73,109 @@ public partial class Main : Node2D
 			noteInfos.Add(noteInfo);
 		}
 
-		public void update(double time, Action<int, double, double, int> playNote, Action<int, double> stopNote)
+		public void commit()
 		{
-			foreach (var i in Enumerable.Range(0, noteInfos.Count))
+			foreach (var note in noteInfos)
 			{
-				var note = noteInfos[i];
-				if(note.start < time && note.end > time)
+				noteCommands.Add(new NoteCommand
 				{
-					if (!notesPlaying.Contains(i))
-					{
-						notesPlaying.Add(i);
-						playNote(i, time, note.hz, note.instrumentId);
-					}
+					type = NoteCommand.Type.Play,
+					timestamp = note.start,
+					duration = note.duration,
+					hz = note.hz,
+					instrument = note.instrumentId
+				});
+
+				noteCommands.Add(new NoteCommand
+				{
+					type = NoteCommand.Type.Stop,
+					timestamp = note.start + note.duration - 0.001,
+					hz = note.hz,
+					instrument = note.instrumentId
+				});
+			}
+
+			noteCommands.Sort((a, b) =>
+			{
+				if (a.timestamp > b.timestamp)
+				{
+					return 1;
+				}
+				if (b.timestamp > a.timestamp)
+				{
+					return -1;
+				}
+				return 0;
+			});
+
+			foreach (var comm in noteCommands)
+			{
+				GD.Print($"{comm.type}, {comm.hz}, {comm.timestamp}, {comm.duration}");
+			}
+		}
+
+		private int currCommIdx = 0;
+		public void update(double time)
+		{
+			if (currCommIdx >= noteCommands.Count)
+			{
+				return;
+			}
+
+			while (true)
+			{
+				if (noteCommands[currCommIdx].timestamp <= time)
+				{
+					executeCommand(noteCommands[currCommIdx]);
+				}
+				else
+				{
+					break;
+				}
+				currCommIdx += 1;
+				if (currCommIdx >= noteCommands.Count)
+				{
+					break;
 				}
 			}
 
-			foreach (var id in notesPlaying)
-			{
-				var note = noteInfos[id];
-				if (note.end > time)
-				{
-					stopNote(id, time);
-				}
-			}
-			notesPlaying.RemoveAll((x) => noteInfos[x].end > time);
 		}
 	}
 
 	public Song song;
 	private async Task test()
 	{
-		song = new Song();
+		song = new Song((comm) =>
+		{
+			if (comm.type == Song.NoteCommand.Type.Play)
+			{
+				syntesizer.playNote(comm.hz, comm.timestamp, comm.duration, comm.instrument);
+			}
+			else
+			{
+				syntesizer.stopNote(comm.hz, comm.instrument, comm.timestamp);
+			}
+		});
 		syntesizer = new Syntesizer();
-		var bell = new Bell();
+		var bell = new Bell(0.2);
 
 		var bellId = syntesizer.addInstrument(bell);
 
-		var notePressDurSec = 0.5f;
+		var notePressDurSec = 0.7f;
 
 		var noteUtils = new NoteUtils();
 		var chordProgression = new List<int>(){1, 5, 6, 4};
-		chordProgression = new List<int>(){1,6,4,5};
-		chordProgression = new List<int>(){6,4,1,5};
 
-		foreach (var i in chordProgression)
+		foreach (var i in Enumerable.Range(0, chordProgression.Count))
 		{
-			foreach (var (note, octave) in noteUtils.getMajorChord("C", i ))
+			var chord = chordProgression[i];
+			foreach (var (note, octave) in noteUtils.getMajorChord("C", chord ))
 			{
-				song.addNote(bellId, 0, notePressDurSec, noteUtils.getFrequencyPerNote(note, octave));
+				var hz = noteUtils.getFrequencyPerNote(note, octave);
+				song.addNote(bellId, i*notePressDurSec, notePressDurSec, hz);
 			}
 		}
+		song.commit();
 
 		compressor = new Compressor();
 
@@ -148,7 +220,7 @@ public partial class Main : Node2D
 
 		for (var i=0; i<framesAvailable; i++)
 		{
-			song.update(time, syntesizer.playNote, syntesizer.stopNote);
+			song.update(time);
 			var val = syntesizer.sound(time);
 			frames[i] = val;
 			time += timestep;

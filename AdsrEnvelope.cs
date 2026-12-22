@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Godot;
 namespace Synth;
 
@@ -10,11 +11,11 @@ public class AdrsEnvelope
 	public double startAmplitude;
 
 	public AdrsEnvelope(
-		double attackMs, double decayMs, double releaseMs, double sustainAmplitude , double startAmplitude = 1)
+		double attackSec, double decaySec, double releaseSec, double sustainAmplitude , double startAmplitude = 1)
 	{
-		this.attackSec = attackMs / 1000;
-		this.decaySec = decayMs / 1000;
-		this.releaseSec = releaseMs / 1000;
+		this.attackSec = attackSec;
+		this.decaySec = decaySec;
+		this.releaseSec = releaseSec;
 		this.startAmplitude = startAmplitude;
 		this.sustainAmplitude = sustainAmplitude;
 	}
@@ -36,10 +37,11 @@ public class AdrsEnvelope
 			releaseAmp = getAmp(lifetime);
 			amp = ((time - timeOff) / releaseSec) * (0 - releaseAmp) + releaseAmp;
 		}
-		if (amp <= 0.01)
+		if (amp <= 0)
 		{
 			amp = 0;
 		}
+		Debug.Assert(amp <= Mathf.Max(startAmplitude, sustainAmplitude));
 		return amp;
 
 	}
