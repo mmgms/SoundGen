@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 
 using Synth;
+using System.Collections.Generic;
 
 public partial class Main : Node2D
 {
@@ -20,7 +21,7 @@ public partial class Main : Node2D
 	{
 		Engine.MaxFps = 60;
 		setupAudioStreamPlayer();
-		_ = testSong();
+		_ = testSfx();
 	}
 
 
@@ -37,31 +38,28 @@ public partial class Main : Node2D
 		public int subBeats;
 		public int bpm;
 	}
+
+	private List<double> samples = [];
 	private async Task testSfx()
 	{
-		var testInstrument = new TestFilter(0.5, sampleHz);
+		var testInstrument = new LaserSfx(0.25, sampleHz);
 		syntesizer = new Syntesizer();
 		var instrumentId = syntesizer.addInstrument(testInstrument);
 
 		compressor = new Compressor();
 
-		song = new Song((comm) =>
-		{
-			if (comm.type == Song.NoteCommand.Type.Play)
-			{
-				syntesizer.playNote(comm.hz, comm.timestamp, comm.duration, comm.instrument);
-			}
-			else
-			{
-				syntesizer.stopNote(comm.hz, comm.instrument, comm.timestamp);
-			}
-		});
+		setupSong();
 
-		song.addNote(instrumentId, 0, 1, 0);
+		var noteUtils = new NoteUtils();
+		var randomNote = GenericUtils.RandomUtils.PickRandom(Random.Shared, noteUtils.notes);
+		randomNote = "A";
+		Console.WriteLine($"Note {randomNote}");
+		var hz = noteUtils.getFrequencyPerNote(randomNote, -2);
+		song.addNote(instrumentId, 0, 2, hz);
 		song.commit();
 	}
 
-	private async Task testSong()
+	private void setupSong()
 	{
 		song = new Song((comm) =>
 		{
@@ -74,9 +72,15 @@ public partial class Main : Node2D
 				syntesizer.stopNote(comm.hz, comm.instrument, comm.timestamp);
 			}
 		});
+	}
+
+
+	private async Task testSong()
+	{
+		setupSong();
 
 		syntesizer = new Syntesizer();
-		var bell = new Harmonica(0.05);
+		var bell = new Bell(0.05);
 		var drumKick = new DrumKick(0.25);
 		var drumSnare = new DrumSnare(0.25);
 		var drumHiHat = new DrumHiHat(0.25);
@@ -107,7 +111,7 @@ public partial class Main : Node2D
 			subBeats = 2,
 			melody = "AGFGAAA-GGG-AC5C5-AGFGAAAAGGAGF---"
 		};
-		var songinfo = mlSong;
+		var songinfo = dbSong;
 
 		song.addMelody(bellId, songinfo.melody, songinfo.bpm, songinfo.beats, songinfo.subBeats);
 		song.commit();

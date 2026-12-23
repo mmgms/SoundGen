@@ -10,20 +10,27 @@ public class LowPassFilter
 	private double c1;
 	private double c2;
 	private double d0;
+	private double sampleRate;
 
-	public LowPassFilter(double resonanceFrequency, double sampleRate, double qualityFactor=0.71)
+	public LowPassFilter(double sampleRate, double resonanceFrequency, double qualityFactor=0.71)
 	{
-		var F = resonanceFrequency/sampleRate;
+		this.sampleRate = sampleRate;
+		updateCoefficients(resonanceFrequency, qualityFactor);
+	}
+
+	public void updateCoefficients(double resonanceFrequency, double qualityFactor=0.71)
+	{
+		var F = resonanceFrequency / sampleRate;
 		var Q = qualityFactor;
 
 		var w = 2 * Math.Tan(Math.PI * F);
-		var a = w/Q;
+		var a = w / Q;
 		var b = Math.Pow(w, 2);
 
-		c1 = (a + b)/(1 + a/2 + b/4);
-		c2 = b/(a + b);
+		c1 = (a + b) / (1 + a / 2 + b / 4);
+		c2 = b / (a + b);
 
-		d0 = c1 * c2 /4;
+		d0 = c1 * c2 / 4;
 	}
 
 	public double process(double sample)
