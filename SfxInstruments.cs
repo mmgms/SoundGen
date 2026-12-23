@@ -13,13 +13,13 @@ public class ExplosionSfx: IInstrument
 	private LowPassFilter lowPassFilter;
 	private double vol;
 	private double baseFreq = 200;
-	private double offsetResFreqPerc = 10;
+	private double offsetResFreqPerc = 20;
 	public ExplosionSfx(double vol, double sampleRate)
 	{
 		lowPassFilter = new LowPassFilter(sampleRate, baseFreq);
 		this.vol = vol;
-		envAmplitude = new AdrsEnvelope(0.0015, 0.5, 0.2, 0.5);
-		envFilter = new AdrsEnvelope(0.0015, 0.8, 0.130, 0.0);
+		envAmplitude = new AdrsEnvelope(0.0015, 0.5, 0.0, 0.0);
+		envFilter = new AdrsEnvelope(0.0015, 0.3, 0.0, 0.0);
 	}
 
 	public (double, bool) sound(double time, Note note)
@@ -49,14 +49,15 @@ public class LaserSfx: IInstrument
 	private LowPassFilter lowPassFilter;
 	private double vol;
 	private double baseFreq = 200;
-	private double offsetResFreqPerc = 50;
 	private double qFactor = 1;
-	public LaserSfx(double vol, double sampleRate)
+	private Action<String, double, Color> pushDebugSample;
+	public LaserSfx(double vol, double sampleRate, Action<String, double, Color> pushDebugSample)
 	{
 		lowPassFilter = new LowPassFilter(sampleRate, baseFreq, qFactor);
 		this.vol = vol;
-		envAmplitude = new AdrsEnvelope(0.00, 0.65, 0.65, 0.0);
-		envFilter = new AdrsEnvelope(0.00, 0.65, 0.65, 0.0);
+		envAmplitude = new AdrsEnvelope(0.00, 0.3, 0, 0.0);
+		envFilter = new AdrsEnvelope(0.00, 0.3, 0, 0.0);
+		this.pushDebugSample = pushDebugSample;
 	}
 
 	public (double, bool) sound(double time, Note note)
@@ -70,11 +71,12 @@ public class LaserSfx: IInstrument
 
 		double ampFilter = envFilter.getValue(time, note.timeStampOn, note.timeStampOff, note.isOn);
 
-		var pitchOffset = Mathf.Lerp(1, 8, ampFilter);
-		var filterFreq = Mathf.Lerp(baseFreq, 5000, ampFilter);
+		double pitchOffset = Mathf.Lerp(1, 4, amp);
+		pushDebugSample("pitchOffset", ampFilter, Colors.Red);
+		double filterFreq = Mathf.Lerp(baseFreq, 10000, ampFilter);
 
 		var sound = 
-			+ 1 * Oscillator.getValue(Oscillator.Type.Square, note.hz * pitchOffset, time - note.timeStampOn);
+			+ Oscillator.getValue(Oscillator.Type.Square, note.hz * pitchOffset, time - note.timeStampOn);
 
 		lowPassFilter.updateCoefficients(filterFreq, qFactor);
 

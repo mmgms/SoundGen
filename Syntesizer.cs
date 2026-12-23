@@ -23,7 +23,7 @@ public class Note
 
 public class Syntesizer
 {
-	List<Note> notes = [];
+	public List<Note> notes = [];
 	Dictionary<int, IInstrument> instruments = [];
 
 	int currInstrId = 0;

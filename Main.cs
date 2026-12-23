@@ -19,6 +19,7 @@ public partial class Main : Node2D
 
 	public override void _Ready()
 	{
+		font = new SystemFont();
 		Engine.MaxFps = 60;
 		setupAudioStreamPlayer();
 		_ = testSfx();
@@ -40,9 +41,34 @@ public partial class Main : Node2D
 	}
 
 	private List<double> samples = [];
+
+	private class SamplePlot
+	{
+		public List<double> samples = [];
+		public Color color;
+	}
+
+	private Dictionary<string, SamplePlot> plots = [];
+
+	private void addSamplePlot(String id, double sample, Color color)
+	{
+		if (!plots.TryGetValue(id, out SamplePlot value))
+		{
+			value = new SamplePlot
+			{
+				color = color
+			};
+
+			plots[id] = value;
+		}
+
+		value.samples.Add(sample);
+	}
 	private async Task testSfx()
 	{
-		var testInstrument = new LaserSfx(0.25, sampleHz);
+		var expl = new ExplosionSfx(0.25, sampleHz);
+		var las = new LaserSfx(0.25, sampleHz, addSamplePlot);
+		var testInstrument = las;
 		syntesizer = new Syntesizer();
 		var instrumentId = syntesizer.addInstrument(testInstrument);
 
@@ -146,6 +172,7 @@ public partial class Main : Node2D
 		fillBuffer();		
 		DebugDraw2D.SetText("targetReduction", compressor.targetReductionDb.ToString());
 		DebugDraw2D.SetText("smoothedReductionDb", compressor.smoothedReductionDb.ToString());
+		QueueRedraw();
 	}
 
 	private double time;
@@ -164,6 +191,13 @@ public partial class Main : Node2D
 		{
 			song.update(time);
 			var val = syntesizer.sound(time);
+			if (syntesizer.notes.Count > 0)
+			{
+				if (samples.Count < 20000)
+				{
+					samples.Add(val);
+				}
+			}
 			frames[i] = val;
 			time += timestep;
 		}
@@ -179,4 +213,42 @@ public partial class Main : Node2D
 		}
 		playback.PushBuffer(framesLR);
 	}
+
+	private float ampMult = 500;
+	private float timeScale = 1000;
+	private Font font;
+	public override void _Draw()
+	{
+		if (samples.Count == 0)
+		{
+			return;
+		}
+
+		var offset = Vector2.Down * 250;
+		double currentTime = 0;
+		foreach (var i in Enumerable.Range(0, samples.Count-1))
+		{
+			var x1 = i * (float)timestep * timeScale;
+			var x2 = (i+1)* (float)timestep * timeScale;
+			var from = new Vector2(x1, (float)samples[i] * ampMult) + offset;
+			var to = new Vector2(x2, (float)samples[i+1]* ampMult) + offset;
+			DrawLine(from, to, Colors.RebeccaPurple);
+			foreach (var (id, plot) in plots)
+			{
+				var froms = new Vector2(x1, (float)plot.samples[i] * ampMult) + offset;
+				var tos = new Vector2(x2, (float)plot.samples[i+1]* ampMult) + offset;
+				DrawLine(froms, tos, plot.color);
+			}
+			currentTime += timestep * timeScale;
+		}
+
+		var points = 10;
+		var interval = currentTime / points;
+		foreach (var i in Enumerable.Range(0, points))
+		{
+			var pos = new Vector2((float)(i * interval), offset.Y + ampMult/2);
+			DrawString(font, pos, $"{i * interval/timeScale:0.000}", HorizontalAlignment.Left, -1, 16);
+		}
+	}
+
 }
