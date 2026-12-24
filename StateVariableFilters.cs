@@ -1,6 +1,6 @@
 using System;
 
-namespace Synth;
+namespace Synth.SVF;
 public class LowPassFilter
 {
 

@@ -10,16 +10,16 @@ public class ExplosionSfx: IInstrument
 {
 	public AdrsEnvelope envAmplitude;	
 	public AdrsEnvelope envFilter;	
-	private LowPassFilter lowPassFilter;
+	private SimpleFilters.Filter filter;
 	private double vol;
-	private double baseFreq = 200;
-	private double offsetResFreqPerc = 20;
+
+	private double resonance = 0.3;
 	public ExplosionSfx(double vol, double sampleRate)
 	{
-		lowPassFilter = new LowPassFilter(sampleRate, baseFreq);
+		filter = new SimpleFilters.Filter(SimpleFilters.Filter.Mode.LowPass, 1, 1);
 		this.vol = vol;
-		envAmplitude = new AdrsEnvelope(0.0015, 0.5, 0.0, 0.0);
-		envFilter = new AdrsEnvelope(0.0015, 0.3, 0.0, 0.0);
+		envAmplitude = new AdrsEnvelope(0, 0.4, 0.4, 0.65);
+		envFilter = new AdrsEnvelope(0, 0.4, 0.0, 0.0);
 	}
 
 	public (double, bool) sound(double time, Note note)
@@ -32,12 +32,16 @@ public class ExplosionSfx: IInstrument
 		}
 
 		var sound = 
-			+ 1 * Oscillator.getValue(Oscillator.Type.Noise, note.hz, time - note.timeStampOn);
+			 1 * Oscillator.getValue(Oscillator.Type.Noise, 0, time - note.timeStampOn);
 
 		double ampFilter = envFilter.getValue(time, note.timeStampOn, note.timeStampOff, note.isOn);
-		lowPassFilter.updateCoefficients(baseFreq * (1 + offsetResFreqPerc * ampFilter));
 
-		sound = lowPassFilter.process(sound);
+		var filterCutoff = Mathf.Lerp(0.1, 0.9, ampFilter);
+		filter.updateParameters(filterCutoff, resonance);
+
+		sound = filter.process(sound);
+
+		sound = Limiter.limit(sound, 0.5);
 
 		return (sound * amp * vol , finished);
 	}
@@ -46,17 +50,17 @@ public class LaserSfx: IInstrument
 {
 	public AdrsEnvelope envAmplitude;	
 	public AdrsEnvelope envFilter;	
-	private LowPassFilter lowPassFilter;
+	private SVF.LowPassFilter lowPassFilter;
 	private double vol;
 	private double baseFreq = 200;
 	private double qFactor = 1;
 	private Action<String, double, Color> pushDebugSample;
 	public LaserSfx(double vol, double sampleRate, Action<String, double, Color> pushDebugSample)
 	{
-		lowPassFilter = new LowPassFilter(sampleRate, baseFreq, qFactor);
+		lowPassFilter = new SVF.LowPassFilter(sampleRate, baseFreq, qFactor);
 		this.vol = vol;
-		envAmplitude = new AdrsEnvelope(0.00, 0.3, 0, 0.0);
-		envFilter = new AdrsEnvelope(0.00, 0.3, 0, 0.0);
+		envAmplitude = new AdrsEnvelope(0.02, 0.6, 0, 0.0);
+		envFilter = new AdrsEnvelope(0.02, 0.3, 0, 0.0);
 		this.pushDebugSample = pushDebugSample;
 	}
 
@@ -72,8 +76,9 @@ public class LaserSfx: IInstrument
 		double ampFilter = envFilter.getValue(time, note.timeStampOn, note.timeStampOff, note.isOn);
 
 		double pitchOffset = Mathf.Lerp(1, 4, amp);
-		pushDebugSample("pitchOffset", ampFilter, Colors.Red);
 		double filterFreq = Mathf.Lerp(baseFreq, 10000, ampFilter);
+
+		pushDebugSample("pitchOffset", filterFreq/10000, Colors.Red);
 
 		var sound = 
 			+ Oscillator.getValue(Oscillator.Type.Square, note.hz * pitchOffset, time - note.timeStampOn);

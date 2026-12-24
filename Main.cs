@@ -68,7 +68,7 @@ public partial class Main : Node2D
 	{
 		var expl = new ExplosionSfx(0.25, sampleHz);
 		var las = new LaserSfx(0.25, sampleHz, addSamplePlot);
-		var testInstrument = las;
+		var testInstrument = expl;
 		syntesizer = new Syntesizer();
 		var instrumentId = syntesizer.addInstrument(testInstrument);
 
@@ -81,7 +81,7 @@ public partial class Main : Node2D
 		randomNote = "A";
 		Console.WriteLine($"Note {randomNote}");
 		var hz = noteUtils.getFrequencyPerNote(randomNote, -2);
-		song.addNote(instrumentId, 0, 2, hz);
+		song.addNote(instrumentId, 0, 0.5, hz);
 		song.commit();
 	}
 
@@ -203,7 +203,7 @@ public partial class Main : Node2D
 		}
 
 		compressor.update(frames, timestep);
-		Limiter.limitAudio(frames);
+		Limiter.limitAudioBuffer(frames);
 
 		var framesLR = new Vector2[framesAvailable];
 
