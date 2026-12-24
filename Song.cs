@@ -236,6 +236,13 @@ public class Song
 				currentHz = noteUtils.getFrequencyPerNote(currentNote, int.Parse(c.ToString()) - 4 + octaveShift);
 				continue;
 			}
+			if (c == '#')
+			{
+				Debug.Assert(currentNote != null);
+				currentNote = currentNote + c;
+				currentHz = noteUtils.getFrequencyPerNote(currentNote, octaveShift);
+				continue;
+			}
 			if (c == '-')
 			{
 				Debug.Assert(currentNote != null);
