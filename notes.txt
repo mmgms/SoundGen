@@ -1,25 +1,10 @@
-## Sine Pulse Generation
-sampleHz
-pulseHz
 
-dt = 1/sampleHz : interval between frames
+double freq = Tau * hz * time 
 
-a = sin(tau * pulseHz * t)
-
-increment = pulseHz * dt
-
-phase(t) = PosMod(phase(t-1) + increment, 1.0) :ensure within 0 - 1 interval
+phase = hz * time
 
 
-G-- E-- C-- G-- ABC A-C G----- D-- G-- E-- C-- ABC D-E D----E FED G-E DC---D
 
 
-## What i probably need
-- oscillator (sine, saw, noise)
-	- sine
-	- square
-	- triangle
-- filters
-- envelopes
-- lfo
+
 

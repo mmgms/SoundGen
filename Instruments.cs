@@ -59,9 +59,9 @@ public class Bell: IInstrument
 		}
 
 		var sound = 
-			+ 1 * Oscillator.getValue(Oscillator.Type.Sine, note.hz, time - note.timeStampOn, 5, 0.001)
-			+ 0.5 * Oscillator.getValue(Oscillator.Type.Sine, note.hz * 2, time - note.timeStampOn)
-			+ 0.25 * Oscillator.getValue(Oscillator.Type.Sine, note.hz * 4, time - note.timeStampOn);
+			+ 1 * Oscillators.getValue(Oscillators.Type.Sine, note.hz, time - note.timeStampOn, 5, 0.001)
+			+ 0.5 * Oscillators.getValue(Oscillators.Type.Sine, note.hz * 2, time - note.timeStampOn)
+			+ 0.25 * Oscillators.getValue(Oscillators.Type.Sine, note.hz * 4, time - note.timeStampOn);
 		return (sound * amp * vol , finished);
 	}
 }
@@ -84,9 +84,9 @@ public class Bell8: IInstrument
 			finished = true;
 		}
 		var sound = 
-			+ 1 * Oscillator.getValue(Oscillator.Type.Square, note.hz, time - note.timeStampOn, 5, 0.001)
-			+ 0.5 * Oscillator.getValue(Oscillator.Type.Sine, note.hz * 2, time - note.timeStampOn)
-			+ 0.25 * Oscillator.getValue(Oscillator.Type.Sine, note.hz * 4, time - note.timeStampOn);
+			+ 1 * Oscillators.getValue(Oscillators.Type.Square, note.hz, time - note.timeStampOn, 5, 0.001)
+			+ 0.5 * Oscillators.getValue(Oscillators.Type.Sine, note.hz * 2, time - note.timeStampOn)
+			+ 0.25 * Oscillators.getValue(Oscillators.Type.Sine, note.hz * 4, time - note.timeStampOn);
 		return (sound * amp * vol , finished);
 	}
 }
@@ -109,10 +109,10 @@ public class Harmonica: IInstrument
 		}
 
 		var sound = 
-			+ 1 * Oscillator.getValue(Oscillator.Type.SawAnalog, note.hz/2, time - note.timeStampOn, 5, 0.001)
-			+ 1 * Oscillator.getValue(Oscillator.Type.Square, note.hz, time - note.timeStampOn, 5, 0.001)
-			+ 0.5 * Oscillator.getValue(Oscillator.Type.Square, note.hz * 2, time - note.timeStampOn)
-			+ 0.05 * Oscillator.getValue(Oscillator.Type.Noise, note.hz * 4, time - note.timeStampOn);
+			+ 1 * Oscillators.getValue(Oscillators.Type.SawAnalog, note.hz/2, time - note.timeStampOn, 5, 0.001)
+			+ 1 * Oscillators.getValue(Oscillators.Type.Square, note.hz, time - note.timeStampOn, 5, 0.001)
+			+ 0.5 * Oscillators.getValue(Oscillators.Type.Square, note.hz * 2, time - note.timeStampOn)
+			+ 0.05 * Oscillators.getValue(Oscillators.Type.Noise, note.hz * 4, time - note.timeStampOn);
 		return (sound * amp * vol , finished);
 	}
 }
@@ -140,8 +140,8 @@ public class DrumKick: IInstrument
 		}
 
 		var sound = 
-			+ 0.99 * Oscillator.getValue(Oscillator.Type.Sine, note.hz, time - note.timeStampOn, 1, 1)
-			+ 0.01 * Oscillator.getValue(Oscillator.Type.Noise, 0, time - note.timeStampOn);
+			+ 0.99 * Oscillators.getValue(Oscillators.Type.Sine, note.hz, time - note.timeStampOn, 1, 1)
+			+ 0.01 * Oscillators.getValue(Oscillators.Type.Noise, 0, time - note.timeStampOn);
 		return (sound * amp * vol , finished);
 
 
@@ -170,8 +170,8 @@ public class DrumSnare: IInstrument
 		}
 
 		var sound = 
-			+ 0.5 * Oscillator.getValue(Oscillator.Type.Sine, note.hz, time - note.timeStampOn, 0.5, 1)
-			+ 0.5 * Oscillator.getValue(Oscillator.Type.Noise, 0, time - note.timeStampOn);
+			+ 0.5 * Oscillators.getValue(Oscillators.Type.Sine, note.hz, time - note.timeStampOn, 0.5, 1)
+			+ 0.5 * Oscillators.getValue(Oscillators.Type.Noise, 0, time - note.timeStampOn);
 		return (sound * amp * vol , finished);
 
 
@@ -200,8 +200,8 @@ public class DrumHiHat: IInstrument
 		}
 
 		var sound = 
-			+ 0.1 * Oscillator.getValue(Oscillator.Type.Square, note.hz, time - note.timeStampOn, 1.5, 1)
-			+ 0.9 * Oscillator.getValue(Oscillator.Type.Noise, 0, time - note.timeStampOn);
+			+ 0.1 * Oscillators.getValue(Oscillators.Type.Square, note.hz, time - note.timeStampOn, 1.5, 1)
+			+ 0.9 * Oscillators.getValue(Oscillators.Type.Noise, 0, time - note.timeStampOn);
 		return (sound * amp * vol , finished);
 
 

@@ -66,24 +66,42 @@ public partial class Main : Node2D
 	}
 	private async Task testSfx()
 	{
-		var expl = new ExplosionSfx(0.25, sampleHz);
 		var las = new LaserSfx(0.25, sampleHz, addSamplePlot);
-		var testInstrument = expl;
 		syntesizer = new Syntesizer();
-		var instrumentId = syntesizer.addInstrument(testInstrument);
 
 		compressor = new Compressor();
 
 		setupSong();
 
+		testExplosion();
+		// testEngine();
+	}
+
+	private void testExplosion()
+	{
+		var testInstrument = new ExplosionSfx(0.25, sampleHz);
+		var instrumentId = syntesizer.addInstrument(testInstrument);
 		var noteUtils = new NoteUtils();
 		var randomNote = GenericUtils.RandomUtils.PickRandom(Random.Shared, noteUtils.notes);
-		randomNote = "A";
-		Console.WriteLine($"Note {randomNote}");
+		randomNote = "C";
 		var hz = noteUtils.getFrequencyPerNote(randomNote, -2);
-		song.addNote(instrumentId, 0, 0.5, hz);
+		var duration = 0.25;
+		song.addNote(instrumentId, 0, duration, hz);
 		song.commit();
 	}
+	private void testEngine()
+	{
+		var testInstrument = new EngineSfx(0.25, sampleHz, null);
+		var instrumentId = syntesizer.addInstrument(testInstrument);
+		var noteUtils = new NoteUtils();
+		var randomNote = GenericUtils.RandomUtils.PickRandom(Random.Shared, noteUtils.notes);
+		randomNote = "E";
+		var hz = noteUtils.getFrequencyPerNote(randomNote, -2);
+		var duration = 2;
+		song.addNote(instrumentId, 0, duration, hz);
+		song.commit();
+	}
+
 
 	private void setupSong()
 	{
@@ -230,13 +248,13 @@ public partial class Main : Node2D
 		{
 			var x1 = i * (float)timestep * timeScale;
 			var x2 = (i+1)* (float)timestep * timeScale;
-			var from = new Vector2(x1, (float)samples[i] * ampMult) + offset;
-			var to = new Vector2(x2, (float)samples[i+1]* ampMult) + offset;
+			var from = new Vector2(x1, -(float)samples[i] * ampMult) + offset;
+			var to = new Vector2(x2, -(float)samples[i+1]* ampMult) + offset;
 			DrawLine(from, to, Colors.RebeccaPurple);
 			foreach (var (id, plot) in plots)
 			{
-				var froms = new Vector2(x1, (float)plot.samples[i] * ampMult) + offset;
-				var tos = new Vector2(x2, (float)plot.samples[i+1]* ampMult) + offset;
+				var froms = new Vector2(x1, -(float)plot.samples[i] * ampMult) + offset;
+				var tos = new Vector2(x2, -(float)plot.samples[i+1]* ampMult) + offset;
 				DrawLine(froms, tos, plot.color);
 			}
 			currentTime += timestep * timeScale;
