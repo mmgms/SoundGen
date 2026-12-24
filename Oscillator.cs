@@ -4,10 +4,10 @@ using Godot;
 using static Godot.Mathf;
 
 namespace Synth;
-public static class Oscillator
+public static class Oscillators
 {
 	
-	public enum Type {Sine, Square, Triangle, SawAnalog, SawDig, Noise}
+	public enum Type {Sine, Square, Triangle, SawAnalog, SawDig, Noise, GaussianNoise}
 
 	//between 0 and 1
 	public static double getValue(Type type, double hz, double time, double lfoHz = 0, double lfoAmpl = 0, int sawFreq=50)
@@ -34,9 +34,25 @@ public static class Oscillator
 			return (2f / Pi) * hz * Pi * PosMod(time, 1/hz) - Pi/2f;
 			case Type.Noise:
 			return 2f * Random.Shared.NextSingle() - 1f;
+			case Type.GaussianNoise:
+			var r1 = Random.Shared.NextDouble();
+			var r2 = Random.Shared.NextDouble();
+			return (double) Mathf.Sqrt( -2.0 * Mathf.Log( r1 )) * Mathf.Cos( 2.0 * Mathf.Pi * r2 );
 
 		}
 		return 0;
+	}
+
+
+	public static double getValueSquare(double hz, double time, double pw= 0.5, double phaseOff=0)
+	{
+		pw = Mathf.Clamp(pw, 0.01, 0.99);
+		phaseOff = Mathf.Clamp(phaseOff, 0, 2 * Pi);
+		double period = 1/hz;
+		time = time + phaseOff / (2 * Pi) * period;
+		double percWithinPeriod = Mathf.PosMod(time, period)/period;
+		return percWithinPeriod < pw ? 0.5 : -0.5;
+
 	}
 
 
